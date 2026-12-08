@@ -73,8 +73,8 @@ Signed-off-by: Andre Eikmeyer <dev@deq.rocks>
  #if IS_ENABLED(CONFIG_BACKLIGHT_CLASS_DEVICE)
 --- a/drivers/gpu/drm/i915/display/intel_quirks.c
 +++ b/drivers/gpu/drm/i915/display/intel_quirks.c
-@@ -100,6 +100,13 @@
- 	drm_info(display->drm, "PSR2 support not currently available for this setup, applying disable PSR2 quirk\n");
+@@ -120,6 +120,13 @@
+ 	drm_info(display->drm, "Applying Enable DPCD Backlight quirk\n");
  }
  
 +/* The gmux of dual GPU T2 MacBook Pros resets the brightness on panel power off */
