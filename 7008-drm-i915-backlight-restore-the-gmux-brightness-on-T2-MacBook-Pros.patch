@@ -73,8 +73,8 @@ Signed-off-by: Andre Eikmeyer <dev@deq.rocks>
  #if IS_ENABLED(CONFIG_BACKLIGHT_CLASS_DEVICE)
 --- a/drivers/gpu/drm/i915/display/intel_quirks.c
 +++ b/drivers/gpu/drm/i915/display/intel_quirks.c
-@@ -120,6 +120,13 @@
- 	drm_info(display->drm, "Applying Enable DPCD Backlight quirk\n");
+@@ -130,6 +130,13 @@
+ 	drm_info(display->drm, "Applying allow eDP joiner quirk\n");
  }
  
 +/* The gmux of dual GPU T2 MacBook Pros resets the brightness on panel power off */
@@ -126,9 +126,9 @@ Signed-off-by: Andre Eikmeyer <dev@deq.rocks>
  static struct intel_quirk intel_quirks[] = {
 --- a/drivers/gpu/drm/i915/display/intel_quirks.h
 +++ b/drivers/gpu/drm/i915/display/intel_quirks.h
-@@ -25,6 +25,7 @@
- 	QUIRK_DISABLE_PSR2,
+@@ -26,6 +26,7 @@
  	QUIRK_ENABLE_DPCD_BACKLIGHT,
+ 	QUIRK_ALLOW_EDP_JOINER,
  	QUIRK_DDI_A_FORCE_4_LANES,
 +	QUIRK_GMUX_RESETS_BRIGHTNESS,
  };
