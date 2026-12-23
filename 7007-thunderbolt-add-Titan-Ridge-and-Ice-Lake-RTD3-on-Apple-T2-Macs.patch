@@ -674,6 +674,64 @@ diff --git a/drivers/thunderbolt/pci.c b/drivers/thunderbolt/pci.c
 index 8462ccb..abe17bb 100644
 --- a/drivers/thunderbolt/pci.c
 +++ b/drivers/thunderbolt/pci.c
+@@ -112,10 +112,8 @@ static void nhi_pci_check_iommu(struct tb_nhi *nhi)
+-static bool add_link(struct tb_nhi *nhi, struct pci_dev *pdev)
++static bool add_link(struct tb_nhi *nhi, struct pci_dev *pdev, u32 flags)
+ {
+ 	const struct device_link *link;
+ 
+-	link = device_link_add(&pdev->dev, nhi->dev,
+-			       DL_FLAG_AUTOREMOVE_SUPPLIER |
+-			       DL_FLAG_PM_RUNTIME);
++	link = device_link_add(&pdev->dev, nhi->dev, flags);
+ 	if (!link) {
+ 		dev_warn(nhi->dev, "device link creation from %s failed\n",
+ 			 dev_name(&pdev->dev));
+@@ -136,6 +136,7 @@ static bool add_link(struct tb_nhi *nhi, struct pci_dev *pdev)
+ static bool nhi_pci_add_links(struct tb_nhi *nhi)
+ {
+ 	struct pci_dev *nhi_pdev = to_pci_dev(nhi->dev);
++	u32 flags = DL_FLAG_AUTOREMOVE_SUPPLIER | DL_FLAG_PM_RUNTIME;
+ 	struct pci_dev *upstream, *pdev;
+ 	bool ret;
+ 
+@@ -166,6 +167,10 @@ static bool nhi_pci_add_links(struct tb_nhi *nhi)
+ 	if (!upstream)
+ 		return false;
+ 
++	/* Titan Ridge hotplug ports never suspend, links only order resume */
++	if (tb_apple_host_rpm(nhi))
++		flags &= ~DL_FLAG_PM_RUNTIME;
++
+ 	/*
+ 	 * For each hotplug downstream port, create add device link back
+ 	 * to NHI so that PCIe tunnels can be re-established after
+@@ -179,7 +184,7 @@ static bool nhi_pci_add_links(struct tb_nhi *nhi)
+ 		    !pdev->is_pciehp)
+ 			continue;
+ 
+-		ret |= add_link(nhi, pdev);
++		ret |= add_link(nhi, pdev, flags);
+ 	}
+ 
+ 	return ret;
+@@ -520,14 +525,14 @@ static bool icl_nhi_add_links(struct tb_nhi *nhi)
+ 	for_each_pci_bridge(pdev, bus) {
+ 		switch (nhi_pdev->device) {
+ 		case PCI_DEVICE_ID_INTEL_ICL_NHI0:
+ 			if (pdev->device == 0x8a1d || pdev->device == 0x8a1f)
+-				ret |= add_link(nhi, pdev);
++				ret |= add_link(nhi, pdev, DL_FLAG_AUTOREMOVE_SUPPLIER | DL_FLAG_PM_RUNTIME);
+ 			break;
+ 		case PCI_DEVICE_ID_INTEL_ICL_NHI1:
+ 			if (pdev->device == 0x8a21 || pdev->device == 0x8a23)
+-				ret |= add_link(nhi, pdev);
++				ret |= add_link(nhi, pdev, DL_FLAG_AUTOREMOVE_SUPPLIER | DL_FLAG_PM_RUNTIME);
+ 			break;
+ 		}
+ 	}
+ 
+ 	return ret;
 @@ -623,14 +623,23 @@ static int __init nhi_init(void)
  		return ret;
  
@@ -721,14 +779,6 @@ diff --git a/drivers/thunderbolt/tb.c b/drivers/thunderbolt/tb.c
 index 4e5d057..d039d97 100644
 --- a/drivers/thunderbolt/tb.c
 +++ b/drivers/thunderbolt/tb.c
-@@ -10,6 +10,7 @@
- #include <linux/errno.h>
- #include <linux/delay.h>
- #include <linux/pm_runtime.h>
-+#include <linux/acpi.h>
- #include <linux/platform_data/x86/apple.h>
- 
- #include "tb.h"
 @@ -3044,8 +3045,14 @@ static int tb_start(struct tb *tb, bool reset)
  	 * implement the necessary router operations.
  	 */
@@ -771,91 +821,6 @@ index 4e5d057..d039d97 100644
  	mutex_lock(&tb->lock);
  	/*
  	 * The below call only releases DP resources to allow exiting and
-@@ -3341,9 +3362,49 @@ static const struct tb_cm_ops tb_cm_ops = {
-  * downstream ports and the NHI so that the device core will make sure
-  * NHI is resumed first before the rest.
-  */
-+static bool tb_apple_is_trp(struct pci_dev *pdev)
-+{
-+	struct acpi_device *adev = ACPI_COMPANION(&pdev->dev);
-+	const char *bid = adev ? acpi_device_bid(adev) : NULL;
-+
-+	return bid && !strncmp(bid, "TRP", 3);
-+}
-+
-+/* Apple names the Ice Lake Thunderbolt root ports TRP0-3 and has no _DSD */
-+static bool tb_apple_add_icl_links(struct tb_nhi *nhi)
-+{
-+	struct pci_dev *nhi_pdev = to_pci_dev(nhi->dev);
-+	struct pci_dev *pdev;
-+	bool ret = false;
-+
-+	list_for_each_entry(pdev, &nhi_pdev->bus->devices, bus_list) {
-+		const struct device_link *link;
-+
-+		if (!pci_is_pcie(pdev) ||
-+		    pci_pcie_type(pdev) != PCI_EXP_TYPE_ROOT_PORT ||
-+		    !tb_apple_is_trp(pdev))
-+			continue;
-+
-+		link = device_link_add(&pdev->dev, nhi->dev,
-+				       DL_FLAG_AUTOREMOVE_SUPPLIER |
-+				       DL_FLAG_PM_RUNTIME);
-+		if (link) {
-+			dev_dbg(nhi->dev, "created link from %s\n",
-+				dev_name(&pdev->dev));
-+			ret = true;
-+		} else {
-+			dev_warn(nhi->dev, "device link creation from %s failed\n",
-+				 dev_name(&pdev->dev));
-+		}
-+	}
-+
-+	return ret;
-+}
-+
- static bool tb_apple_add_links(struct tb_nhi *nhi)
- {
- 	struct pci_dev *nhi_pdev = to_pci_dev(nhi->dev);
-+	u32 flags = DL_FLAG_AUTOREMOVE_SUPPLIER | DL_FLAG_PM_RUNTIME;
- 	struct pci_dev *upstream, *pdev;
- 	bool ret;
- 
-@@ -3355,7 +3416,12 @@ static bool tb_apple_add_links(struct tb_nhi *nhi)
- 	case PCI_DEVICE_ID_INTEL_CACTUS_RIDGE_4C:
- 	case PCI_DEVICE_ID_INTEL_FALCON_RIDGE_2C_NHI:
- 	case PCI_DEVICE_ID_INTEL_FALCON_RIDGE_4C_NHI:
-+	case PCI_DEVICE_ID_INTEL_TITAN_RIDGE_2C_NHI:
-+	case PCI_DEVICE_ID_INTEL_TITAN_RIDGE_4C_NHI:
- 		break;
-+	case PCI_DEVICE_ID_INTEL_ICL_NHI0:
-+	case PCI_DEVICE_ID_INTEL_ICL_NHI1:
-+		return tb_apple_add_icl_links(nhi);
- 	default:
- 		return false;
- 	}
-@@ -3372,6 +3438,10 @@ static bool tb_apple_add_links(struct tb_nhi *nhi)
- 	if (!upstream)
- 		return false;
- 
-+	/* Titan Ridge hotplug ports never suspend, links only order resume */
-+	if (tb_apple_host_rpm(nhi))
-+		flags &= ~DL_FLAG_PM_RUNTIME;
-+
- 	/*
- 	 * For each hotplug downstream port, create add device link
- 	 * back to NHI so that PCIe tunnels can be re-established after
-@@ -3387,9 +3457,7 @@ static bool tb_apple_add_links(struct tb_nhi *nhi)
- 		    !pdev->is_pciehp)
- 			continue;
- 
--		link = device_link_add(&pdev->dev, nhi->dev,
--				       DL_FLAG_AUTOREMOVE_SUPPLIER |
--				       DL_FLAG_PM_RUNTIME);
-+		link = device_link_add(&pdev->dev, nhi->dev, flags);
- 		if (link) {
- 			dev_dbg(nhi->dev, "created link from %s\n",
- 				dev_name(&pdev->dev));
 diff --git a/drivers/thunderbolt/tb.h b/drivers/thunderbolt/tb.h
 index 4373336..fff58e4 100644
 --- a/drivers/thunderbolt/tb.h

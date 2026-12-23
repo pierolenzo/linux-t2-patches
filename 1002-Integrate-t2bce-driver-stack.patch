@@ -13,9 +13,9 @@ diff --git a/drivers/staging/Kconfig b/drivers/staging/Kconfig
 index 2f92cd698..8e5d34d06 100644
 --- a/drivers/staging/Kconfig
 +++ b/drivers/staging/Kconfig
-@@ -48,4 +48,6 @@ source "drivers/staging/axis-fifo/Kconfig"
+@@ -44,4 +44,6 @@ source "drivers/staging/vc04_services/Kconfig"
  
- source "drivers/staging/vme_user/Kconfig"
+ source "drivers/staging/axis-fifo/Kconfig"
  
 +source "drivers/staging/t2bce/Kconfig"
 +

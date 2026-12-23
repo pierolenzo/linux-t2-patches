@@ -21,8 +21,8 @@ index e05917adcd60..b13663989ec9 100644
  source "fs/hfsplus/Kconfig"
 +source "fs/apfs/Kconfig"
  source "fs/befs/Kconfig"
- source "fs/bfs/Kconfig"
  source "fs/jffs2/Kconfig"
+ # UBIFS File system configuration
 diff --git a/fs/Makefile b/fs/Makefile
 index 055dfc23d82b..6e5ff360c889 100644
 --- a/fs/Makefile

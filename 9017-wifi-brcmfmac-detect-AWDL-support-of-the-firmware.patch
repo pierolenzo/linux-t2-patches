@@ -30,9 +30,9 @@ index 0677f76..b8baf12 100644
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.c
 @@ -45,6 +45,7 @@ static const struct brcmf_feat_fwcap brcmf_fwcap_map[] = {
- 	{ BRCMF_FEAT_SAE, "sae" },
- 	{ BRCMF_FEAT_FWAUTH, "idauth" },
  	{ BRCMF_FEAT_SAE_EXT, "sae_ext" },
+ 	{ BRCMF_FEAT_FBT, "fbt" },
+ 	{ BRCMF_FEAT_OKC, "okc" },
 +	{ BRCMF_FEAT_AWDL, "awdl" },
  };
  
@@ -80,12 +80,12 @@ diff --git a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.h b/driver
 index 31f8695..3927240 100644
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.h
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.h
-@@ -59,7 +59,8 @@
- 	BRCMF_FEAT_DEF(SCAN_V2) \
- 	BRCMF_FEAT_DEF(PMKID_V2) \
+@@ -61,7 +61,8 @@
  	BRCMF_FEAT_DEF(PMKID_V3) \
--	BRCMF_FEAT_DEF(SAE_EXT)
-+	BRCMF_FEAT_DEF(SAE_EXT) \
+ 	BRCMF_FEAT_DEF(SAE_EXT) \
+ 	BRCMF_FEAT_DEF(FBT) \
+-	BRCMF_FEAT_DEF(OKC)
++	BRCMF_FEAT_DEF(OKC) \
 +	BRCMF_FEAT_DEF(AWDL)
  
  /*
