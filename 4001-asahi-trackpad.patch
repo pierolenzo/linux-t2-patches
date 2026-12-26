@@ -2809,7 +2809,7 @@ index 000000000..2ed909895
 +	if (!ops || !ops->power_on || !ops->power_off || !ops->enable_irq || !ops->disable_irq)
 +		return -EINVAL;
 +
-+	spihid = devm_kzalloc(dev, sizeof(*spihid), GFP_KERNEL);
++	spihid = devm_kzalloc_obj(dev, *spihid);
 +	if (!spihid)
 +		return -ENOMEM;
 +
@@ -3122,7 +3122,7 @@ index 000000000..b631212b8
 +	struct spihid_apple_of *spihid_of;
 +	int err;
 +
-+	spihid_of = devm_kzalloc(dev, sizeof(*spihid_of), GFP_KERNEL);
++	spihid_of = devm_kzalloc_obj(dev, *spihid_of);
 +	if (!spihid_of)
 +		return -ENOMEM;
 +
@@ -3511,7 +3511,7 @@ index 000000000..3557b1e4e
 +	struct dockchannel *dockchannel;
 +	int ret;
 +
-+	dockchannel = devm_kzalloc(dev, sizeof(*dockchannel), GFP_KERNEL);
++	dockchannel = devm_kzalloc_obj(dev, *dockchannel);
 +	if (!dockchannel)
 +		return ERR_PTR(-ENOMEM);
 +
@@ -3629,7 +3629,7 @@ index 000000000..3557b1e4e
 +	struct device *dev = &pdev->dev;
 +	struct dockchannel_common *dcc;
 +
-+	dcc = devm_kzalloc(dev, sizeof(*dcc), GFP_KERNEL);
++	dcc = devm_kzalloc_obj(dev, *dcc);
 +	if (!dcc)
 +		return -ENOMEM;
 +
@@ -4042,7 +4042,7 @@ index 000000000..9cab638b3
 +	if (dchid->ifaces[index])
 +		return dchid->ifaces[index];
 +
-+	iface = devm_kzalloc(dchid->dev, sizeof(struct dchid_iface), GFP_KERNEL);
++	iface = devm_kzalloc_obj(dchid->dev, struct dchid_iface);
 +	if (!iface)
 +		return NULL;
 +
@@ -4924,7 +4924,7 @@ index 000000000..9cab638b3
 +	if (ret)
 +		return ret;
 +
-+	dchid = devm_kzalloc(dev, sizeof(*dchid), GFP_KERNEL);
++	dchid = devm_kzalloc_obj(dev, *dchid);
 +	if (!dchid) {
 +		return -ENOMEM;
 +	}
@@ -5184,7 +5184,7 @@ index 000000000..080d083ed
 +	if (ret)
 +		return ret;
 +
-+	helper = devm_kzalloc(dev, sizeof(*helper), GFP_KERNEL);
++	helper = devm_kzalloc_obj(dev, *helper);
 +	if (!helper)
 +		return -ENOMEM;
 +

@@ -871,9 +871,9 @@ index 14b68cf8c..d531eb412 100644
 +	if (!count)
 +		return 0;
 +
-+	sensors->sensors = devm_kcalloc(hwmon->dev, count,
-+					sizeof(*sensors->sensors),
-+					GFP_KERNEL);
++	sensors->sensors = devm_kzalloc_objs(hwmon->dev,
++					*sensors->sensors,
++					count);
 +	if (!sensors->sensors)
 +		return -ENOMEM;
 +
@@ -904,8 +904,8 @@ index 14b68cf8c..d531eb412 100644
 +
 +	ret = apple_smc_read_u8(hwmon->smc, SMC_KEY(FNum), &count);
 +	if (count && !ret) {
-+		hwmon->fan.fans = devm_kcalloc(hwmon->dev, count,
-+				sizeof(struct macsmc_hwmon_fan), GFP_KERNEL);
++		hwmon->fan.fans = devm_kzalloc_objs(hwmon->dev,
++				struct macsmc_hwmon_fan, count);
 +		if (!hwmon->fan.fans)
 +			return -ENOMEM;
 +
